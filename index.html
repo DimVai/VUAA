@@ -46,7 +46,7 @@
         .header h1 {
             color: #22d3ee;
             font-size: 1.8rem;
-            margin-bottom: 10px;
+            margin-bottom: 5px;
         }
 
         .api-config {
@@ -106,29 +106,29 @@
             box-shadow: 0 0 0 2px rgba(34, 211, 238, 0.1);
         }
 
-        .btn {
-            background: linear-gradient(135deg, #22d3ee, #0891b2);
-            color: white;
+        .refresh-button {
+            position: fixed;
+            right: calc(16px + env(safe-area-inset-right, 0px));
+            bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+            z-index: 10;
+            width: 56px;
+            height: 56px;
             border: none;
-            padding: 12px 20px;
-            border-radius: 6px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #22d3ee, #0891b2);
+            color: #0d1117;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
             cursor: pointer;
-            width: 100%;
-            font-size: 16px;
-            font-weight: 600;
-            transition: all 0.2s;
         }
 
-        .btn:hover {
-            transform: translateY(-1px);
-            box-shadow: 0 4px 12px rgba(34, 211, 238, 0.3);
+        .refresh-button svg {
+            display: block;
+            margin: auto;
         }
 
-        .btn:disabled {
-            background: #6b7280;
-            cursor: not-allowed;
-            transform: none;
-            box-shadow: none;
+        .refresh-button:focus-visible {
+            outline: 2px solid #f0f6fc;
+            outline-offset: 3px;
         }
 
         .chart-container {
@@ -180,7 +180,9 @@
             font-size: 0.9rem;
             z-index: 1000;
             box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
-            white-space: nowrap;
+            width: max-content;
+            max-width: calc(100% - 24px);
+            text-align: center;
         }
 
         .status.success {
@@ -221,12 +223,17 @@
     <div class="container">
         <div class="header">
             <h1>📈 VUAA Trading Dashboard</h1>
-            <p>Παρακολούθηση τιμών σε πραγματικό χρόνο - Δεδομένα τελευταίας εβδομάδας</p>
+            <!-- <p>Παρακολούθηση τιμών σε πραγματικό χρόνο - Δεδομένα τελευταίας εβδομάδας</p> -->
         </div>
 
-        <div class="update-section" style="text-align: center; margin-bottom: 20px;">
-            <button class="btn" onclick="updateAllCharts()">🔄 Ενημέρωση Διαγραμμάτων</button>
-        </div>
+        <button id="refreshCharts" class="refresh-button" type="button"
+                aria-label="Ενημέρωση διαγραμμάτων" onclick="updateAllCharts()">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                 stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 11a9 9 0 0 1 15.4-5.3L21 8m0-5v5h-5"/>
+                <path d="M21 13a9 9 0 0 1-15.4 5.3L3 16m0 5v-5h5"/>
+            </svg>
+        </button>
         <div id="status" class="status" style="display: none;"></div>
 
         <div class="chart-container">
@@ -666,9 +673,9 @@
 
         // Update all charts
         async function updateAllCharts() {
-            const btn = document.querySelector('.btn');
-            btn.disabled = true;
-            btn.textContent = '🔄 Ενημέρωση...';
+            const btn = document.getElementById('refreshCharts');
+            if (btn.hidden) return;
+            btn.hidden = true;
             
             try {
                 const symbols = [
@@ -680,21 +687,13 @@
                 // Filter to update only charts that haven't been successfully updated
                 const chartsToUpdate = symbols.filter(({ chartKey }) => !chartUpdateStatus[chartKey]);
                 
-                if (chartsToUpdate.length === 0) {
-                    showStatus('✅ Όλα τα διαγράμματα είναι ήδη ενημερωμένα!', 'success');
-                    btn.disabled = false;
-                    btn.textContent = '🔄 Ενημέρωση Διαγραμμάτων';
-                    return;
-                }
-                
-                // Update charts sequentially with 2 second delay to avoid rate limiting
+                // Update charts sequentially to avoid rate limiting
                 const results = [];
                 for (let i = 0; i < chartsToUpdate.length; i++) {
                     const { symbol, chartKey } = chartsToUpdate[i];
                     const result = await updateChart(symbol, chartKey);
                     results.push(result);
                     
-                    // Add 2 second delay between requests (except after the last one)
                     if (i < chartsToUpdate.length - 1) {
                         await sleep(1100);
                     }
@@ -714,8 +713,7 @@
             } catch (error) {
                 showStatus(`❌ Σφάλμα: ${error.message}`, 'error');
             } finally {
-                btn.disabled = false;
-                btn.textContent = '🔄 Ενημέρωση Διαγραμμάτων';
+                btn.hidden = Object.values(chartUpdateStatus).every(Boolean);
             }
         }
 
